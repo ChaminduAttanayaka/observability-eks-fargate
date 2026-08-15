@@ -1,0 +1,274 @@
+alertmanager:
+  persistence:
+    enabled: false
+  podLabels:
+    compute-type: fargate
+    eks.amazonaws.com/compute-type: fargate
+    eks.amazonaws.com/fargate-profile: observability
+
+# Configure Alertmanager receivers using a Kubernetes Secret or an external secret manager.
+alertmanagerFiles:
+  alertmanager.yml:
+    route:
+      receiver: default
+    receivers:
+      - name: default
+
+commonLabels:
+  compute-type: fargate
+  eks.amazonaws.com/compute-type: fargate
+
+configmapReload:
+  prometheus:
+    enabled: false
+
+kube-state-metrics:
+  podLabels:
+    compute-type: fargate
+    eks.amazonaws.com/compute-type: fargate
+
+kubeStateMetrics:
+  enabled: true
+
+nodeExporter:
+  enabled: false
+
+prometheus-pushgateway:
+  enabled: true
+  podLabels:
+    compute-type: fargate
+    eks.amazonaws.com/compute-type: fargate
+
+server:
+  ingress:
+    enabled: false
+  persistentVolume:
+    enabled: true
+    accessModes:
+      - ReadWriteMany
+    size: 20Gi
+    storageClass: efs-sc
+  podLabels:
+    compute-type: fargate
+    eks.amazonaws.com/compute-type: fargate
+  replicaCount: 1
+  resources:
+    requests:
+      cpu: 250m
+      memory: 512Mi
+    limits:
+      cpu: 1
+      memory: 2Gi
+
+serverFiles:
+  alerting_rules.yml:
+    groups:
+      - name: availability
+        rules:
+          - alert: deploymentPodAvailabilityIsBelow50Percent
+            annotations:
+              description:
+                "{{ $labels.deployment }} in namespace {{ $labels.namespace
+                }} is running below 50% of capacity for last 1 minute"
+              summary: Deployment {{ $labels.deployment }} has degraded
+            expr:
+              ((kube_deployment_status_replicas_unavailable / kube_deployment_spec_replicas)
+              * 100) > 50 < 75
+            for: 1m
+            labels:
+              severity: high
+          - alert: deploymentPodAvailabilityIsBelow0Percent
+            annotations:
+              description:
+                "{{ $labels.deployment }} in namespace {{ $labels.namespace
+                }} is running below 25% of capacity for last 1 minute"
+              summary: Deployment {{ $labels.deployment }} has 0% of the desired replicas
+            expr:
+              ((kube_deployment_status_replicas_unavailable / kube_deployment_spec_replicas)
+              * 100) >= 90 <= 100
+            for: 1m
+            labels:
+              severity: critical
+      - name: containerMetrics
+        rules:
+          - alert: containerCpuUsageHigh
+            annotations:
+              description: |-
+                Container CPU usage is above 90%
+                  VALUE = {{ $value }}
+                 Container {{ $labels.container }} of {{ $labels.pod }} pod
+              summary:
+                "Container CPU Usage is high. Container: {{ $labels.container }}
+                Pod: {{ $labels.pod }}"
+            expr:
+              (sum(rate(container_cpu_usage_seconds_total{container != ''}[3m])) BY
+              (container, pod) * 100) > 90 < 95
+            for: 5m
+            labels:
+              severity: high
+          - alert: containerCpuUsageCritical
+            annotations:
+              description: |-
+                Container CPU usage is above 95%
+                  VALUE = {{ $value }}
+                 Container {{ $labels.container }} of {{ $labels.pod }} pod
+              summary:
+                "Container CPU Usage is critical. Container: {{ $labels.container
+                }} Pod: {{ $labels.pod }}"
+            expr:
+              (sum(rate(container_cpu_usage_seconds_total{container != ''}[3m])) BY
+              (container, pod) * 100) >= 95
+            for: 5m
+            labels:
+              severity: critical
+          - alert: containerMemoryUsageHigh
+            annotations:
+              description: |-
+                Container memory usage is above 90%
+                  VALUE = {{ $value }}
+                 Container {{ $labels.container }} of {{ $labels.pod }} pod
+              summary:
+                "Container Memory Usage is high. Container: {{ $labels.container
+                }} Pod: {{ $labels.pod }}"
+            expr:
+              (container_memory_usage_bytes{container != ''} / container_spec_memory_limit_bytes{container
+              != ''} * 100) > 90 < 95
+            for: 5m
+            labels:
+              severity: high
+          - alert: containerMemoryUsageCritical
+            annotations:
+              description: |-
+                Container memory usage is above 95%
+                  VALUE = {{ $value }}
+                 Container {{ $labels.container }} of {{ $labels.pod }} pod
+              summary:
+                "Container Memory Usage is critical. Container: {{ $labels.container
+                }} Pod: {{ $labels.pod }}"
+            expr:
+              (container_memory_usage_bytes{container != ''} / container_spec_memory_limit_bytes{container
+              != ''} * 100) >= 95
+            for: 5m
+            labels:
+              severity: critical
+          - alert: containerVolumeUsageHigh
+            annotations:
+              description: |-
+                Container volume usage is above 90%
+                  VALUE = {{ $value }}
+                 Container {{ $labels.container }} of {{ $labels.pod }} pod
+              summary:
+                "Container Volume Usage is high. Container: {{ $labels.container
+                }} Pod: {{ $labels.pod }}"
+            expr:
+              (1 - (sum(container_fs_inodes_free{container != ''}) BY (instance) /
+              sum(container_fs_inodes_total{container != ''}) BY (instance))) * 100 >
+              90 < 95
+            for: 5m
+            labels:
+              severity: high
+          - alert: containerVolumeUsageCritical
+            annotations:
+              description: |-
+                Container volume usage is above 95%
+                  VALUE = {{ $value }}
+                 Container {{ $labels.container }} of {{ $labels.pod }} pod
+              summary:
+                "Container Volume Usage is critical. Container: {{ $labels.container
+                }} Pod: {{ $labels.pod }}"
+            expr:
+              (1 - (sum(container_fs_inodes_free{container != ''}) BY (instance) /
+              sum(container_fs_inodes_total{container != ''}) BY (instance))) * 100 >=
+              95
+            for: 5m
+            labels:
+              severity: critical
+          - alert: containerVolumeIOUsageHigh
+            annotations:
+              description: |-
+                Container volume IO usage e is above 90%
+                  VALUE = {{ $value }}
+                 Container {{ $labels.container }} of {{ $labels.pod }} pod
+              summary:
+                "Container Volume IO Usage is high. Container: {{ $labels.container
+                }} Pod: {{ $labels.pod }}"
+            expr:
+              (sum(container_fs_io_current{container != ''}) BY (container, pod) *
+              100) > 90 < 95
+            for: 5m
+            labels:
+              severity: critical
+          - alert: containerVolumeIOUsageCritical
+            annotations:
+              description: |-
+                Container volume IO usage e is above 95%
+                  VALUE = {{ $value }}
+                 Container {{ $labels.container }} of {{ $labels.pod }} pod
+              summary:
+                "Container Volume IO Usage is critical. Container: {{ $labels.container
+                }} Pod: {{ $labels.pod }}"
+            expr:
+              (sum(container_fs_io_current{container != ''}) BY (container, pod) *
+              100) >= 95
+            for: 5m
+            labels:
+              severity: critical
+          - alert: containerHighThrottleRateHigh
+            annotations:
+              description: |-
+                Container is being throttled
+                  VALUE = {{ $value }}
+                 Container {{ $labels.container }} of {{ $labels.pod }} pod
+              summary:
+                "Container Throttling. Container: {{ $labels.container }} Pod:
+                {{ $labels.pod }}"
+            expr:
+              rate(container_cpu_cfs_throttled_seconds_total{container != ''}[3m])
+              > 0.75 < 0.9
+            for: 5m
+            labels:
+              severity: high
+          - alert: containerHighThrottleRateCritical
+            annotations:
+              description: |-
+                Container is being throttled
+                  VALUE = {{ $value }}
+                 Container {{ $labels.container }} of {{ $labels.pod }} pod
+              summary:
+                "Container Throttling. Container: {{ $labels.container }} Pod:
+                {{ $labels.pod }}"
+            expr:
+              rate(container_cpu_cfs_throttled_seconds_total{container != ''}[3m])
+              > 0.9
+            for: 5m
+            labels:
+              severity: critical
+      - name: jvmMetrics
+        rules:
+          - alert: wso2HeapMemoryUsage
+            annotations:
+              description: |-
+                WSO2 Heap memory usage is above 80%
+                  VALUE = {{ $value }}
+                Deployment: {{ $labels.deployment }}
+                Pod {{ $labels.kubernetes_pod_name }}
+              summary: 'WSO2 Heap Memory Usage is High. Deployment: {{ $labels.deployment
+                }} Pod: {{ $labels.kubernetes_pod_name }}'
+            expr: ((jvm_memory_bytes_used/jvm_memory_bytes_max) * 100) > 80
+            for: 5m
+            labels:
+              severity: high
+          - alert: wso2JvmThreadDeadLocked
+            annotations:
+              description: |-
+                WSO2 JVM has a thread deadlock
+                  VALUE = {{ $value }}
+                 Deployment: {{ $labels.deployment }}
+                 Pod {{ $labels.kubernetes_pod_name }}
+              summary:
+                "WSO2 JVM has a thread deadlock. Deployment: {{ $labels.deployment
+                }} Pod: {{ $labels.kubernetes_pod_name }}"
+            expr: jvm_threads_deadlocked > 0
+            for: 5m
+            labels:
+              severity: critical

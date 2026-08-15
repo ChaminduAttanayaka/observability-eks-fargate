@@ -1,0 +1,17 @@
+# Optional example for environments using pre-created EFS access points.
+# Replace the placeholders before applying.
+apiVersion: v1
+kind: PersistentVolume
+metadata:
+  name: prometheus-efs-example
+spec:
+  capacity:
+    storage: 20Gi
+  volumeMode: Filesystem
+  accessModes:
+    - ReadWriteMany
+  persistentVolumeReclaimPolicy: Retain
+  storageClassName: efs-sc
+  csi:
+    driver: efs.csi.aws.com
+    volumeHandle: <EFS_FILE_SYSTEM_ID>::<EFS_ACCESS_POINT_ID>

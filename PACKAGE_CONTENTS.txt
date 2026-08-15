@@ -1,0 +1,13 @@
+.gitignore
+CHANGELOG.md
+Jenkinsfile
+LICENSE
+README.md
+SECURITY.md
+docs/GITHUB_SETUP.md
+docs/RELEASE_v1.0.0.md
+manifests/efs-storageclass.yaml
+manifests/grafana-secret.example.yaml
+manifests/static-efs-pv.example.yaml
+values/grafana-values.yaml
+values/prometheus-values.yaml

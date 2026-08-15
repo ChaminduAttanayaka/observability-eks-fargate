@@ -1,0 +1,41 @@
+admin:
+  existingSecret: grafana-credentials
+
+ingress:
+  enabled: false
+
+persistence:
+  enabled: true
+  type: pvc
+  accessModes:
+    - ReadWriteMany
+  size: 5Gi
+  storageClassName: efs-sc
+
+podLabels:
+  compute-type: fargate
+  eks.amazonaws.com/compute-type: fargate
+
+rbac:
+  create: true
+
+replicas: 1
+
+resources:
+  requests:
+    cpu: 100m
+    memory: 256Mi
+  limits:
+    cpu: 500m
+    memory: 1Gi
+
+service:
+  type: ClusterIP
+  port: 80
+  targetPort: 3000
+
+sidecar:
+  dashboards:
+    enabled: true
+  datasources:
+    enabled: true
