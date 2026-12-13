@@ -1,5 +1,7 @@
 # Observability on AWS EKS Fargate
 
+[![validate](https://github.com/ChaminduAttanayaka/observability-eks-fargate/actions/workflows/validate.yml/badge.svg)](https://github.com/ChaminduAttanayaka/observability-eks-fargate/actions/workflows/validate.yml)
+
 Reference implementation for deploying **Prometheus and Grafana on Amazon EKS Fargate** using Helm, Jenkins, and EFS-backed persistent storage.
 
 ## Architecture
