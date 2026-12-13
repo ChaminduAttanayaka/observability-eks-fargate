@@ -1,6 +1,26 @@
 # Observability on AWS EKS Fargate
 
-Public-ready reference implementation for deploying **Prometheus and Grafana on Amazon EKS Fargate** using Helm, Jenkins, and EFS-backed persistent storage.
+Reference implementation for deploying **Prometheus and Grafana on Amazon EKS Fargate** using Helm, Jenkins, and EFS-backed persistent storage.
+
+## Architecture
+
+```mermaid
+flowchart LR
+    J[Jenkins pipeline] -->|AWS IAM credentials| K[(EKS API)]
+    J -->|helm upgrade --install| NS
+    subgraph EKS["Amazon EKS cluster"]
+      subgraph NS["Namespace: observability (Fargate profile)"]
+        P[Prometheus server] --> PG[Pushgateway]
+        P --> KSM[kube-state-metrics]
+        G[Grafana] -->|PromQL| P
+      end
+      W[Application workloads] -->|/metrics scrape| P
+    end
+    P --> EFS1[(Amazon EFS PV)]
+    G --> EFS2[(Amazon EFS PV)]
+    S[[grafana-credentials Secret]] --> G
+    U((Engineers)) -->|dashboards and alerts| G
+```
 
 ## Features
 
