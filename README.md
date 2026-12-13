@@ -25,7 +25,6 @@ Public-ready reference implementation for deploying **Prometheus and Grafana on 
 │   ├── grafana-values.yaml
 │   └── prometheus-values.yaml
 ├── docs/
-│   ├── GITHUB_SETUP.md
 │   └── RELEASE_v1.0.0.md
 ├── CHANGELOG.md
 ├── SECURITY.md
